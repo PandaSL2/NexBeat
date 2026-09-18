@@ -38,7 +38,7 @@ All APKs are **universal** (supports arm64-v8a, armeabi-v7a, x86, x86_64).
   - **Quick Sound Controls**: Toggle switch available in Player Settings and directly inside the Equalizer Dialog.
 
 - **🔒 Secret Encrypted Vault & Hardware Security**:
-  - **Hardware KeyStore AES-256-GCM Encryption**: Securely hide private photos, videos, and media files (unlock by pressing and holding the NexBeat logo for 5 seconds with PIN authentication).
+  - **Hardware KeyStore AES-256-GCM Encryption**: Securely hide private photos, videos, and media files (unlock by pressing and holding the NexBeat logo for 10 seconds with PIN authentication).
   - **Image Grid Previews & Batch Actions**: Real-time thumbnail previews with multi-select batch actions (Delete, Restore, Share).
   - **Encrypted Expirable Share Links**: Share vault files with optional Security Passcodes and expiration timers (15m, 1h, 24h, 7d, or live stream).
   - **Clickable Hyperlink Formatting**: Formatted URLs with clean spacing so messaging apps (WhatsApp, Telegram, SMS) display links as clickable blue hyperlinks.
