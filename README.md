@@ -11,19 +11,24 @@
 
 | Version | Date | APK | Size |
 |---------|------|-----|------|
-| v4.3.5 | 2026-09-04 | [NexBeat-v4.3.5-universal-release.apk](https://github.com/PandaSL2/NexBeat/releases/download/v4.3.5/NexBeat-4.3.5.apk) | 36.3 MB |
+| v4.3.5 | 2026-09-18 | [NexBeat-v4.3.5-universal-release.apk](https://github.com/PandaSL2/NexBeat/releases/download/v4.3.5/NexBeat-4.3.6.apk) | 36.3 MB |
 
 All APKs are **universal** (supports arm64-v8a, armeabi-v7a, x86, x86_64).
 
 ---
-<img width="2592" height="4608" alt="20260904_161155-COLLAGE" src="https://github.com/user-attachments/assets/a16d0cee-c8f5-435b-a1f9-dfa40c7e99ed" />
+<img width="1500" height="2000" alt="IMG_20260918_171946" src="https://github.com/user-attachments/assets/73658e33-6eec-4171-8a4c-363188e04c9f" />
 
 ---
 ## Core Features
 
+- **In-Device AI Song Recommendations**:
+  - **Automatic Smart AI Recommendations**: Built-in intelligent AI engine that generates personalized song recommendations based on your listening habits and history.
+  - **Zero Manual Setup Required**: Works automatically right out of the box — no complex setup or external accounts needed.
+  - **Ultra-Low Memory Footprint**: Highly efficient in-device processing using minimal memory (~5MB) with full online connectivity.
+
 - **Multi-Source Streaming & Integration**:
   - **YouTube Music Streaming**: Access the entire YouTube Music catalog, search songs, play albums, and explore charts.
-  - **Spotify & Apple Music Connections**: Seamlessly connect, import, and sync metadata or playlists from Spotify and Apple Music via dedicated plugins.
+  - **Spotify & Apple Music Connections**: Integrated Spotify plugin link resolver and track matcher for 100% playable streams across playlists and URLs.
   - **Local Music Library**: Scan and organize local audio files (MP3, FLAC, M4A, etc.) from device storage with high-fidelity local playback.
   - **Custom Community & Private Playlists**: Create playlists combining local MP3s and YouTube tracks, with the option to publish them to your Home Screen.
 
@@ -33,7 +38,7 @@ All APKs are **universal** (supports arm64-v8a, armeabi-v7a, x86, x86_64).
   - **Quick Sound Controls**: Toggle switch available in Player Settings and directly inside the Equalizer Dialog.
 
 - **🔒 Secret Encrypted Vault & Hardware Security**:
-  - **Hardware KeyStore AES-256-GCM Encryption**: Securely hide private photos, videos, and media files (unlock by long-pressing the NexBeat logo with PIN authentication).
+  - **Hardware KeyStore AES-256-GCM Encryption**: Securely hide private photos, videos, and media files (unlock by pressing and holding the NexBeat logo for 5 seconds with PIN authentication).
   - **Image Grid Previews & Batch Actions**: Real-time thumbnail previews with multi-select batch actions (Delete, Restore, Share).
   - **Encrypted Expirable Share Links**: Share vault files with optional Security Passcodes and expiration timers (15m, 1h, 24h, 7d, or live stream).
   - **Clickable Hyperlink Formatting**: Formatted URLs with clean spacing so messaging apps (WhatsApp, Telegram, SMS) display links as clickable blue hyperlinks.
@@ -84,12 +89,17 @@ Stay up-to-date with new feature releases directly inside the application:
 - **Update Notifications**: Receive a push notification the moment a new release is available on GitHub.
 - **Direct Settings Navigation**: Clicking the update notification takes you straight to **Settings -> Updates**.
 - **In-App Download & Installation**: View your current version alongside the latest release. Tap to download and install the update directly inside the app, with fallback sources and installer prompt setups.
+- **Integrated Changelog**: Read release notes and see exactly what's new in the **Settings -> Changelog** tab before updating.
 
 ---
 
 ## ⚡ Optimizations & Stability (v4.3.5)
 
-- **Zero-Crash Shield**: Safe background exception handling across coroutines and services, eliminating unexpected crashes and crash report dialogs (`DebugActivity`).
+- **✨ In-Device AI Recommendations**: Integrated new AI model for personalized song recommendations with zero manual setup.
+- **🎧 Spotify Plugin Link Resolver**: Spotify link resolver and track matching for 100% playable audio streams.
+- **🔊 Earpiece Stereo**: Dual Speaker Mode using the top earpiece speaker as a secondary speaker (30% / 70% balance).
+- **🔒 Secret Vault Enhancements**: Image grid previews, batch actions, and refined 5-second press-and-hold logo trigger.
+- **⚡ Zero-Crash Shield**: Safe background exception handling across coroutines and services, eliminating unexpected crashes and crash report dialogs (`DebugActivity`).
 - **Service Protection**: Prevents background service initialization crashes on Android 12+ and Android 14+.
 - **Custom Buffering**: 150s/300s buffer durations for smooth playback on slow networks.
 - **Adaptive Quality**: Auto-detects network conditions (2G/3G/4G/WiFi) and adjusts audio bitrate accordingly.
@@ -104,7 +114,3 @@ Stay up-to-date with new feature releases directly inside the application:
 
 - Android 8.0+ (API 26)
 - Internet connection for streaming
-
-
-
-
