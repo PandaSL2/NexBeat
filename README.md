@@ -14,6 +14,8 @@
 
 All APKs are **universal** (supports arm64-v8a, armeabi-v7a, x86, x86_64).
 
+
+<img width="1500" height="2000" alt="IMG_20260918_171946" src="https://github.com/user-attachments/assets/73658e33-6eec-4171-8a4c-363188e04c9f" />
 ---
 
 ## Core Features
