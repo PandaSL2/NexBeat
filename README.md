@@ -4,27 +4,32 @@
 
 > This repository hosts **GitHub Releases** for automatic in-app updates.  
 
-
 ---
 
 ## Downloads
 
 | Version | Date | APK | Size |
 |---------|------|-----|------|
-| v4.3.5 | 2026-09-18 | [NexBeat-v4.3.5-universal-release.apk](https://github.com/PandaSL2/NexBeat/releases/download/v4.3.5/NexBeat-4.3.5.apk) | 36.3 MB |
+| v4.3.5 | 2026-09-19 | [NexBeat-v4.3.5-universal-release.apk](https://github.com/PandaSL2/NexBeat/releases/download/v4.3.5/NexBeat-4.3.5.apk) | 36.2 MB |
 
 All APKs are **universal** (supports arm64-v8a, armeabi-v7a, x86, x86_64).
 
 ---
-<img width="1500" height="2000" alt="IMG_20260918_171946" src="https://github.com/user-attachments/assets/73658e33-6eec-4171-8a4c-363188e04c9f" />
 
----
 ## Core Features
 
 - **In-Device AI Song Recommendations**:
   - **Automatic Smart AI Recommendations**: Built-in intelligent AI engine that generates personalized song recommendations based on your listening habits and history.
   - **Zero Manual Setup Required**: Works automatically right out of the box — no complex setup or external accounts needed.
   - **Ultra-Low Memory Footprint**: Highly efficient in-device processing using minimal memory (~5MB) with full online connectivity.
+
+- **🌐 Zero-Rated Social Media Data Saver**:
+  - **Automatic Mobile Data Package Saving**: Built-in zero-rated Social Media CDN routing (WhatsApp, Facebook, TikTok, YouTube CDN) working silently by default.
+  - **Save Money on Mobile Data**: Allows users with mobile carrier Social Media Data Packages to stream high-quality music without consuming their main data packages.
+
+- **📥 1-Tap Offline Song Downloading (Spotify-Style)**:
+  - **Instant Player Downloads**: Dedicated 1-tap download button positioned right inside the main player screen next to playback controls.
+  - **Live Download Status**: Real-time visual progress indicator (Queued/Downloading spinner $\rightarrow$ Offline Checkmark) with single-tap offline removal options.
 
 - **Multi-Source Streaming & Integration**:
   - **YouTube Music Streaming**: Access the entire YouTube Music catalog, search songs, play albums, and explore charts.
@@ -65,14 +70,15 @@ Customize the interface to fit your unique visual style directly via the **Appea
   - **Custom Color Palettes**: Pick and customize colors manually when dynamic themes are disabled.
   - **Pure Black (OLED) Mode**: Deep obsidian dark mode optimized to save battery on OLED screens.
   - **Typography Scale**: Adjust font scaling dynamically (0.8x to 1.4x) or use system default fonts.
-  - **Performance Optimization**: Option to disable intensive blur effects on low-resource hardware.
+  - **Streamlined Navigation Bar**: Clutter-free bottom navigation bar `[Home | Search | Library]` for effortless navigation.
 
 - **Player Interface Stylization**:
   - **6 Distinct Player Designs**: Choose from multiple layouts (V1 to V6) depending on your preference for minimal or info-rich styles.
+  - **Responsive Header Layout**: Fluid `// NOW PLAYING` header and support badge scaling cleanly on all screen sizes.
   - **Stunning Player Backgrounds**: Configure standard backgrounds, custom image backdrops, real-time blurs, animated glows, Apple Music-style mesh gradients, or live-responsive canvas visualizers.
   - **Custom Playback Sliders**: Choose standard, wavy, thick, circular, or simple visual seekbars.
   - **Artwork Customization**: Set album art corner radiuses or crop artwork to square templates.
-  - **Gestures**: Swap tracks easily by swiping left/right on the player artwork (with adjustable sensitivity).
+  - **Gestures**: Swap tracks easily by swiping left/right on the player artwork.
 
 - **Fluid & Word-Synced Lyrics (Lyrics V2)**:
   - Powered by a premium, fluid word-synchronized lyrics engine (Apple Music style).
@@ -88,25 +94,25 @@ Stay up-to-date with new feature releases directly inside the application:
 
 - **Update Notifications**: Receive a push notification the moment a new release is available on GitHub.
 - **Direct Settings Navigation**: Clicking the update notification takes you straight to **Settings -> Updates**.
-- **In-App Download & Installation**: View your current version alongside the latest release. Tap to download and install the update directly inside the app, with fallback sources and installer prompt setups.
+- **In-App Download & Installation**: View your current version alongside the latest release. Tap to download and install the update directly inside the app.
 - **Integrated Changelog**: Read release notes and see exactly what's new in the **Settings -> Changelog** tab before updating.
 
 ---
 
 ## ⚡ Optimizations & Stability (v4.3.5)
 
-- **✨ In-Device AI Recommendations**: Integrated new AI model for personalized song recommendations with zero manual setup.
+- **🌐 Zero-Rated Social Data Saver**: Secret default routing for WhatsApp, Facebook, TikTok, and YouTube CDN packages to save mobile data costs.
+- **📥 1-Tap Spotify-Style Download Button**: Instant downloading and status indicators right on the main player screen.
+- **🖼️ High-Speed System Media Notification Artwork**: Optimized artwork engine ensuring album covers display instantly on system lockscreen and notification shade cards.
+- **📱 Ultra-Low Memory & Hardware Adaptation**: Dynamic memory cache allocation guaranteeing ultra-fast, lag-free performance on 1GB RAM budget devices as well as flagship phones.
+- **🧹 Clean App Closing Lifecycle**: Automatic memory cleanup and background service shutdown when swiped away from Recents while paused.
+- **✨ In-Device AI Recommendations**: Integrated intelligent recommendation model with zero manual setup.
 - **🎧 Spotify Plugin Link Resolver**: Spotify link resolver and track matching for 100% playable audio streams.
 - **🔊 Earpiece Stereo**: Dual Speaker Mode using the top earpiece speaker as a secondary speaker (30% / 70% balance).
-- **🔒 Secret Vault Enhancements**: Image grid previews, batch actions, and refined 5-second press-and-hold logo trigger.
-- **⚡ Zero-Crash Shield**: Safe background exception handling across coroutines and services, eliminating unexpected crashes and crash report dialogs (`DebugActivity`).
-- **Service Protection**: Prevents background service initialization crashes on Android 12+ and Android 14+.
-- **Custom Buffering**: 150s/300s buffer durations for smooth playback on slow networks.
+- **🔒 Secret Vault Enhancements**: Image grid previews, batch actions, and refined 10-second press-and-hold logo trigger.
+- **⚡ Zero-Crash Shield**: Safe background exception handling across coroutines and services.
 - **Adaptive Quality**: Auto-detects network conditions (2G/3G/4G/WiFi) and adjusts audio bitrate accordingly.
-- **Large Storage Cache**: Up to 2GB song cache for repeated listening without re-downloading.
-- **Image Memory Cache**: Faster album art loading and smooth scroll performance.
-- **Network Resilience**: 30s connect / 60s read timeouts with automatic connection retries on failure.
-- **R8 Full Optimization**: Compact APK size with faster app cold startup time.
+- **R8 Full Optimization**: Compact 36.2 MB APK size with ultra-fast app startup.
 
 ---
 
