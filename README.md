@@ -10,10 +10,10 @@ Enjoy instant music streaming, synced lyrics, personalized mixes, offline downlo
 
 | Platform | Version | Installer / Package | Size |
 | :--- | :---: | :--- | :---: |
-| **Android** (Universal APK) | **v4.6.7** | [NexBeat-4.6.7.apk](https://github.com/PandaSL2/NexBeat/releases/download/v4.6.7/NexBeat-4.6.7.apk) | 36.6 MB |
-| **Windows PC** (64-bit Installer) | **v4.7.2** | [NexBeat-Setup-4.7.2.exe](https://github.com/PandaSL2/NexBeat/releases/download/desktop-v4.7.2/NexBeat-Setup-4.7.2.exe) | 87.5 MB |
-| **macOS** (Apple Silicon M1–M4) | **v4.7.2** | [NexBeat-4.7.2-arm64.dmg](https://github.com/PandaSL2/NexBeat/releases/download/desktop-v4.7.2/NexBeat-4.7.2-arm64.dmg) | 92.6 MB |
-| **macOS** (Intel x64) | **v4.7.2** | [NexBeat-4.7.2-x64.dmg](https://github.com/PandaSL2/NexBeat/releases/download/desktop-v4.7.2/NexBeat-4.7.2-x64.dmg) | 95.8 MB |
+| **Android** (Universal APK) | **v4.6.7** | [NexBeat-4.6.7.apk](https://github.com/PandaSL2/NexBeat/releases/download/v4.7.2/NexBeat-4.6.7.apk) | 36.6 MB |
+| **Windows PC** (64-bit Installer) | **v4.7.2** | [NexBeat-Setup-4.7.2.exe](https://github.com/PandaSL2/NexBeat/releases/download/v4.7.2/NexBeat-Setup-4.7.2.exe) | 87.5 MB |
+| **macOS** (Apple Silicon M1–M4) | **v4.7.2** | [NexBeat-4.7.2-arm64.dmg](https://github.com/PandaSL2/NexBeat/releases/download/v4.7.2/NexBeat-4.7.2-arm64.dmg) | 92.6 MB |
+| **macOS** (Intel x64) | **v4.7.2** | [NexBeat-4.7.2-x64.dmg](https://github.com/PandaSL2/NexBeat/releases/download/v4.7.2/NexBeat-4.7.2-x64.dmg) | 95.8 MB |
 
 Browse all releases on [GitHub Releases](https://github.com/PandaSL2/NexBeat/releases).
 
@@ -58,5 +58,5 @@ Browse all releases on [GitHub Releases](https://github.com/PandaSL2/NexBeat/rel
 Crafted by **Theekshana Dinujaya** ([@PandaSL2](https://github.com/PandaSL2)) in Sri Lanka.
 
 - **GitHub**: [github.com/PandaSL2](https://github.com/PandaSL2)
-- **Support NexBeat**: [Buy Me a Coffee](https://ko-fi.com/theekshanadinujaya)
+- **Support NexBeat**: [Buy Me a Coffee on Ko-fi](https://ko-fi.com/theekshanadinujaya)
 - **Privacy Policy**: [PRIVACY_POLICY.md](PRIVACY_POLICY.md)
