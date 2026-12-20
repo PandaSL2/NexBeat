@@ -58,5 +58,5 @@ Browse all releases on [GitHub Releases](https://github.com/PandaSL2/NexBeat/rel
 Crafted by **Theekshana Dinujaya** ([@PandaSL2](https://github.com/PandaSL2)) in Sri Lanka.
 
 - **GitHub**: [github.com/PandaSL2](https://github.com/PandaSL2)
-- **Support NexBeat**: [Buy Me a Coffee on Ko-fi](https://ko-fi.com/theekshanadinujaya)
+- **Support NexBeat**: [Buy Me a Coffee](https://ko-fi.com/theekshanadinujaya)
 - **Privacy Policy**: [PRIVACY_POLICY.md](PRIVACY_POLICY.md)
