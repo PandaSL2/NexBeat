@@ -1,6 +1,6 @@
 # NexBeat
 
-**NexBeat v4.8.0 — Christmas Edition** — A fast, lightweight, Obsidian Emerald music player for **Android**, **Windows PC**, and **macOS**.
+**NexBeat v4.8.0 — Christmas Edition** — A fast, lightweight, Obsidian Emerald music player for **Android**, **iOS**, **Windows PC**, and **macOS**.
 
 Enjoy instant music streaming, live synced lyrics, personalized mixes, offline downloads, and local audio playback — 100% free in Pure Guest Mode with zero tracking or ads.
 
@@ -11,12 +11,15 @@ Enjoy instant music streaming, live synced lyrics, personalized mixes, offline d
 | Platform | Version | Installer / Package | Notes |
 | :--- | :---: | :--- | :--- |
 | **Android** (Universal APK) | **v4.8.0** | [NexBeat-4.8.0.apk](https://github.com/PandaSL2/NexBeat/releases/download/v4.8.0/NexBeat-4.8.0.apk) | Android 8.0+ (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`) |
+| **iOS** (iPhone & iPad IPA) | **v4.8.0** | [NexBeat-4.8.0.ipa](https://github.com/PandaSL2/NexBeat/releases/download/v4.8.0/NexBeat-4.8.0.ipa) | iOS 16.0+ (`arm64`, AltStore / Sideloadly / TrollStore) |
 | **Windows PC** (64-bit Installer) | **v4.8.0** | [NexBeat-Setup-4.8.0.exe](https://github.com/PandaSL2/NexBeat/releases/download/v4.8.0/NexBeat-Setup-4.8.0.exe) | Windows 10 / 11 (64-bit) |
 | **macOS** (Apple Silicon M1–M4) | **v4.8.0** | [NexBeat-4.8.0-arm64.dmg](https://github.com/PandaSL2/NexBeat/releases/download/v4.8.0/NexBeat-4.8.0-arm64.dmg) | Native Apple Silicon |
 | **macOS** (Intel x64) | **v4.8.0** | [NexBeat-4.8.0-x64.dmg](https://github.com/PandaSL2/NexBeat/releases/download/v4.8.0/NexBeat-4.8.0-x64.dmg) | Intel Macs |
 
 Browse all releases on [GitHub Releases](https://github.com/PandaSL2/NexBeat/releases).
 
+> **iOS Install Tip**: Install `NexBeat-4.8.0.ipa` via **AltStore, SideStore, Sideloadly, TrollStore, Feather, or ESign** (ad-hoc signed for effortless free Apple ID signing).
+>
 > **macOS First-Launch Tip**: After dragging **NexBeat** into **Applications**, if macOS Gatekeeper shows an unidentified developer notice, **Right-click → Open** (or run `xattr -cr /Applications/NexBeat.app` once in Terminal).
 
 ---
@@ -55,6 +58,7 @@ Browse all releases on [GitHub Releases](https://github.com/PandaSL2/NexBeat/rel
 ## System Requirements
 
 - **Android**: Android 8.0+ (API 26), Universal APK
+- **iOS**: iOS 16.0+ (iPhone & iPad, `arm64`)
 - **Windows**: Windows 10 / 11 (64-bit)
 - **macOS**: macOS 11 Big Sur or later (Apple Silicon `arm64` & Intel `x64`)
 
