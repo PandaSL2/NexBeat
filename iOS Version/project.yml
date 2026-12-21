@@ -1,0 +1,31 @@
+name: NexBeat
+options:
+  bundleIdPrefix: com.theek
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    MARKETING_VERSION: "4.8.0"
+    CURRENT_PROJECT_VERSION: "170"
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGNING_ALLOWED: "NO"
+    CODE_SIGNING_REQUIRED: "NO"
+    ENABLE_BITCODE: "NO"
+targets:
+  NexBeat:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: NexBeat/Sources
+      - path: NexBeat/Resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.theek.nexbeat.ios
+        PRODUCT_NAME: NexBeat
+        INFOPLIST_FILE: NexBeat/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: "NO"
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
