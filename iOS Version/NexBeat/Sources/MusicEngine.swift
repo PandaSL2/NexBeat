@@ -322,44 +322,204 @@ final class MusicEngine {
         return mix
     }
 
-    // MARK: - Synced Lyrics (LRCLIB)
-    func fetchLyrics(title: String, artist: String, durationSec: Double) async -> LyricsResult {
+    // MARK: - Search Suggestions & Start Radio
+    func fetchSearchSuggestions(query: String) async -> [String] {
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard q.count >= 2,
+              let enc = q.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
+              let url = URL(string: "https://suggestqueries.google.com/complete/search?client=firefox&ds=yt&q=\(enc)") else { return [] }
+        if let (data, resp) = try? await URLSession.shared.data(from: url),
+           let http = resp as? HTTPURLResponse, http.statusCode == 200,
+           let arr = try? JSONSerialization.jsonObject(with: data) as? [Any],
+           arr.count > 1,
+           let list = arr[1] as? [String] {
+            return Array(list.prefix(8))
+        }
+        return []
+    }
+
+    func startRadio(for track: Track) async -> [Track] {
+        let found = await searchSongs(query: "\(track.title) \(track.artist) similar songs mix", limit: 24)
+        var seen = Set<String>([track.id])
+        var radio = [track]
+        for t in found where !seen.contains(t.id) {
+            seen.insert(t.id)
+            radio.append(t)
+        }
+        return radio
+    }
+
+    // MARK: - ListenBrainz Scrobbling
+    func submitListenBrainz(track: Track, token: String, listenType: String = "playing_now") async {
+        let cleanToken = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanToken.isEmpty, let url = URL(string: "https://api.listenbrainz.org/1/submit-listens") else { return }
+        var req = URLRequest(url: url, timeoutInterval: 8)
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue("Token \(cleanToken)", forHTTPHeaderField: "Authorization")
+        var item: [String: Any] = [
+            "track_metadata": [
+                "artist_name": track.artist,
+                "track_name": track.title
+            ]
+        ]
+        if listenType == "single" {
+            item["listened_at"] = Int(Date().timeIntervalSince1970)
+        }
+        let body: [String: Any] = [
+            "listen_type": listenType,
+            "payload": [item]
+        ]
+        req.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        _ = try? await URLSession.shared.data(for: req)
+    }
+
+    // MARK: - 3-Provider Synced Lyrics (LRCLIB -> YouTube Music -> YouTube Timed Captions)
+    func fetchLyrics(title: String, artist: String, durationSec: Double, videoId: String = "") async -> LyricsResult {
         let cleanTitle = title.replacingOccurrences(of: #"\s*[\(\[].*?[\)\]]"#, with: "", options: .regularExpression).trimmingCharacters(in: .whitespacesAndNewlines)
         let cleanArtist = artist.components(separatedBy: ",").first?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        guard !cleanTitle.isEmpty else { return LyricsResult(synced: [], plain: "", source: "") }
 
-        if let tEnc = cleanTitle.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
-           let aEnc = cleanArtist.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
-           let url = URL(string: "https://lrclib.net/api/get?track_name=\(tEnc)&artist_name=\(aEnc)&duration=\(Int(durationSec))") {
-            var req = URLRequest(url: url, timeoutInterval: 6)
-            req.setValue("NexBeat-iOS/4.8.0", forHTTPHeaderField: "User-Agent")
-            if let (data, resp) = try? await URLSession.shared.data(for: req),
-               let http = resp as? HTTPURLResponse, http.statusCode == 200,
-               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
-                let synced = parseLRC(json["syncedLyrics"] as? String ?? "")
-                let plain = json["plainLyrics"] as? String ?? ""
-                if !synced.isEmpty || !plain.isEmpty {
-                    return LyricsResult(synced: synced, plain: plain, source: "LRCLIB")
+        if !cleanTitle.isEmpty {
+            if let tEnc = cleanTitle.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
+               let aEnc = cleanArtist.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
+               let url = URL(string: "https://lrclib.net/api/get?track_name=\(tEnc)&artist_name=\(aEnc)&duration=\(Int(durationSec))") {
+                var req = URLRequest(url: url, timeoutInterval: 6)
+                req.setValue("NexBeat-iOS/4.8.0", forHTTPHeaderField: "User-Agent")
+                if let (data, resp) = try? await URLSession.shared.data(for: req),
+                   let http = resp as? HTTPURLResponse, http.statusCode == 200,
+                   let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+                    let synced = parseLRC(json["syncedLyrics"] as? String ?? "")
+                    let plain = json["plainLyrics"] as? String ?? ""
+                    if synced.count >= 2 || !plain.isEmpty {
+                        return LyricsResult(synced: synced, plain: plain, source: "LRCLIB")
+                    }
+                }
+            }
+
+            if let qEnc = "\(cleanTitle) \(cleanArtist)".addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
+               let url = URL(string: "https://lrclib.net/api/search?q=\(qEnc)") {
+                var req = URLRequest(url: url, timeoutInterval: 6)
+                req.setValue("NexBeat-iOS/4.8.0", forHTTPHeaderField: "User-Agent")
+                if let (data, resp) = try? await URLSession.shared.data(for: req),
+                   let http = resp as? HTTPURLResponse, http.statusCode == 200,
+                   let arr = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]],
+                   let best = arr.first(where: { ($0["syncedLyrics"] as? String)?.isEmpty == false }) ?? arr.first {
+                    let synced = parseLRC(best["syncedLyrics"] as? String ?? "")
+                    let plain = best["plainLyrics"] as? String ?? ""
+                    if synced.count >= 2 || !plain.isEmpty {
+                        return LyricsResult(synced: synced, plain: plain, source: "LRCLIB")
+                    }
                 }
             }
         }
 
-        if let qEnc = "\(cleanTitle) \(cleanArtist)".addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
-           let url = URL(string: "https://lrclib.net/api/search?q=\(qEnc)") {
-            var req = URLRequest(url: url, timeoutInterval: 6)
-            req.setValue("NexBeat-iOS/4.8.0", forHTTPHeaderField: "User-Agent")
-            if let (data, resp) = try? await URLSession.shared.data(for: req),
-               let http = resp as? HTTPURLResponse, http.statusCode == 200,
-               let arr = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]],
-               let best = arr.first(where: { ($0["syncedLyrics"] as? String)?.isEmpty == false }) ?? arr.first {
-                let synced = parseLRC(best["syncedLyrics"] as? String ?? "")
-                let plain = best["plainLyrics"] as? String ?? ""
-                if !synced.isEmpty || !plain.isEmpty {
-                    return LyricsResult(synced: synced, plain: plain, source: "LRCLIB")
-                }
-            }
+        // Provider 2: YouTube Music native lyrics
+        if let ytm = await fetchYouTubeMusicLyrics(videoId: videoId) {
+            return ytm
         }
+
+        // Provider 3: YouTube timed captions
+        if let cap = await fetchYouTubeCaptionsLyrics(videoId: videoId) {
+            return cap
+        }
+
         return LyricsResult(synced: [], plain: "", source: "")
+    }
+
+    private func fetchYouTubeMusicLyrics(videoId: String) async -> LyricsResult? {
+        guard !videoId.isEmpty, !videoId.hasPrefix("jamendo_"),
+              let nextUrl = URL(string: "https://music.youtube.com/youtubei/v1/next?prettyPrint=false") else { return nil }
+        var req = URLRequest(url: nextUrl, timeoutInterval: 6)
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue(webUserAgent, forHTTPHeaderField: "User-Agent")
+        let ctx: [String: Any] = ["client": ["clientName": "WEB_REMIX", "clientVersion": "1.20260114.01.00", "hl": "en", "gl": "US"]]
+        req.httpBody = try? JSONSerialization.data(withJSONObject: ["context": ctx, "videoId": videoId])
+
+        guard let (data, _) = try? await URLSession.shared.data(for: req),
+              let json = try? JSONSerialization.jsonObject(with: data) else { return nil }
+
+        var browseId: String?
+        func findBrowse(_ node: Any) {
+            if browseId != nil { return }
+            if let arr = node as? [Any] { arr.forEach(findBrowse); return }
+            guard let dict = node as? [String: Any] else { return }
+            if let tr = dict["tabRenderer"] as? [String: Any],
+               let ep = tr["endpoint"] as? [String: Any],
+               let be = ep["browseEndpoint"] as? [String: Any],
+               let bid = be["browseId"] as? String, bid.hasPrefix("MPLYt") {
+                browseId = bid
+                return
+            }
+            dict.values.forEach(findBrowse)
+        }
+        findBrowse(json)
+        guard let bid = browseId, let bUrl = URL(string: "https://music.youtube.com/youtubei/v1/browse?prettyPrint=false") else { return nil }
+
+        var bReq = URLRequest(url: bUrl, timeoutInterval: 6)
+        bReq.httpMethod = "POST"
+        bReq.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        bReq.setValue(webUserAgent, forHTTPHeaderField: "User-Agent")
+        bReq.httpBody = try? JSONSerialization.data(withJSONObject: ["context": ctx, "browseId": bid])
+        guard let (bData, _) = try? await URLSession.shared.data(for: bReq),
+              let bJson = try? JSONSerialization.jsonObject(with: bData) else { return nil }
+
+        var plain = ""
+        func findText(_ node: Any) {
+            if !plain.isEmpty { return }
+            if let arr = node as? [Any] { arr.forEach(findText); return }
+            guard let dict = node as? [String: Any] else { return }
+            if let shelf = dict["musicDescriptionShelfRenderer"] as? [String: Any],
+               let desc = shelf["description"] as? [String: Any],
+               let runs = desc["runs"] as? [[String: Any]] {
+                plain = runs.compactMap { $0["text"] as? String }.joined().trimmingCharacters(in: .whitespacesAndNewlines)
+                return
+            }
+            dict.values.forEach(findText)
+        }
+        findText(bJson)
+        return plain.count >= 20 ? LyricsResult(synced: [], plain: plain, source: "YouTube Music") : nil
+    }
+
+    private func fetchYouTubeCaptionsLyrics(videoId: String) async -> LyricsResult? {
+        guard !videoId.isEmpty, !videoId.hasPrefix("jamendo_"),
+              let url = URL(string: "https://youtubei.googleapis.com/youtubei/v1/player?prettyPrint=false") else { return nil }
+        let vd = await getVisitorData()
+        var req = URLRequest(url: url, timeoutInterval: 6)
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue(visionClientUA, forHTTPHeaderField: "User-Agent")
+        req.setValue("101", forHTTPHeaderField: "X-YouTube-Client-Name")
+        req.setValue("0.1", forHTTPHeaderField: "X-YouTube-Client-Version")
+        if !vd.isEmpty { req.setValue(vd, forHTTPHeaderField: "X-Goog-Visitor-Id") }
+        var clientCtx: [String: Any] = ["clientName": "VISIONOS", "clientVersion": "0.1", "hl": "en", "gl": "US"]
+        if !vd.isEmpty { clientCtx["visitorData"] = vd }
+        req.httpBody = try? JSONSerialization.data(withJSONObject: ["context": ["client": clientCtx], "videoId": videoId])
+
+        guard let (data, _) = try? await URLSession.shared.data(for: req),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let caps = json["captions"] as? [String: Any],
+              let list = caps["playerCaptionsTracklistRenderer"] as? [String: Any],
+              let tracks = list["captionTracks"] as? [[String: Any]],
+              let track = tracks.first(where: { ($0["kind"] as? String) != "asr" }) ?? tracks.first,
+              let baseUrl = track["baseUrl"] as? String,
+              let capUrl = URL(string: "\(baseUrl)&fmt=json3"),
+              let (cData, _) = try? await URLSession.shared.data(from: capUrl),
+              let cJson = try? JSONSerialization.jsonObject(with: cData) as? [String: Any],
+              let events = cJson["events"] as? [[String: Any]] else { return nil }
+
+        let noiseRegex = try? NSRegularExpression(pattern: #"^\[?(?:music|applause|laughter|cheering|singing|instrumental|foreign|audio|sound|silence)\]?$"#, options: [.caseInsensitive])
+        var synced: [LyricLine] = []
+        for ev in events {
+            guard let ms = ev["tStartMs"] as? Double ?? (ev["tStartMs"] as? Int).map(Double.init),
+                  let segs = ev["segs"] as? [[String: Any]] else { continue }
+            let txt = segs.compactMap { $0["utf8"] as? String }.joined().replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !txt.isEmpty else { continue }
+            let range = NSRange(location: 0, length: (txt as NSString).length)
+            if let nr = noiseRegex, nr.firstMatch(in: txt, range: range) != nil { continue }
+            synced.append(LyricLine(time: ms / 1000.0, text: txt))
+        }
+        return synced.count >= 3 ? LyricsResult(synced: synced, plain: "", source: "Synced Captions") : nil
     }
 
     private func parseLRC(_ text: String) -> [LyricLine] {

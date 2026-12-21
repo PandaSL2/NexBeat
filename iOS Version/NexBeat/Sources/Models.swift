@@ -10,6 +10,14 @@ enum NexBeatColors {
     static let muted = Color(red: 0.576, green: 0.671, blue: 0.627)
 }
 
+enum PlayerThemeStyle: String, Codable, CaseIterable, Identifiable {
+    case obsidianEmerald = "Obsidian Emerald"
+    case pureBlack = "Pure Black"
+    case midnightGlow = "Midnight Glow"
+
+    var id: String { rawValue }
+}
+
 struct Track: Identifiable, Codable, Equatable, Hashable {
     let id: String
     let title: String
@@ -20,6 +28,12 @@ struct Track: Identifiable, Codable, Equatable, Hashable {
     var directUrl: String?
     var localFileName: String?
     var source: String // "youtube", "jamendo", "local"
+}
+
+struct UserPlaylist: Identifiable, Codable, Equatable {
+    let id: String
+    var name: String
+    var tracks: [Track]
 }
 
 struct LyricLine: Identifiable, Equatable {
@@ -53,9 +67,16 @@ struct PersistedStore: Codable {
     var liked: [Track] = []
     var history: [Track] = []
     var downloads: [Track] = []
+    var playlists: [UserPlaylist] = []
     var searchHistory: [String] = []
     var shuffle: Bool = false
     var repeatMode: RepeatMode = .off
     var playbackRate: Float = 1.0
+    var crossfade: Bool = false
     var christmasMode: Bool = true
+    var playerTheme: PlayerThemeStyle = .obsidianEmerald
+    var eqPreset: String = "Flat"
+    var eqBands: [Double] = [0, 0, 0, 0, 0]
+    var listenBrainzEnabled: Bool = false
+    var listenBrainzToken: String = ""
 }

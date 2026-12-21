@@ -127,11 +127,19 @@ final class PlayerManager: ObservableObject {
         if store.history.count > 60 { store.history = Array(store.history.prefix(60)) }
         saveStore()
 
-        // Fetch lyrics in parallel
+        // Fetch 3-provider lyrics in parallel
         Task {
-            let res = await MusicEngine.shared.fetchLyrics(title: track.title, artist: track.artist, durationSec: track.durationSec)
+            let res = await MusicEngine.shared.fetchLyrics(title: track.title, artist: track.artist, durationSec: track.durationSec, videoId: track.id)
             if self.currentTrack?.id == track.id {
                 self.lyrics = res
+            }
+        }
+
+        // ListenBrainz playing_now scrobble if enabled
+        if store.listenBrainzEnabled && !store.listenBrainzToken.isEmpty {
+            let token = store.listenBrainzToken
+            Task.detached(priority: .utility) {
+                await MusicEngine.shared.submitListenBrainz(track: track, token: token, listenType: "playing_now")
             }
         }
 
@@ -185,8 +193,21 @@ final class PlayerManager: ObservableObject {
             }
         }
 
-        newPlayer.play()
-        newPlayer.rate = store.playbackRate
+        if store.crossfade {
+            newPlayer.volume = 0.08
+            newPlayer.play()
+            newPlayer.rate = store.playbackRate
+            Task {
+                for step in 1...10 {
+                    try? await Task.sleep(nanoseconds: 65_000_000)
+                    self.player?.volume = min(1.0, 0.08 + Float(step) * 0.092)
+                }
+            }
+        } else {
+            newPlayer.volume = 1.0
+            newPlayer.play()
+            newPlayer.rate = store.playbackRate
+        }
         isPlaying = true
         isLoading = false
         updateNowPlayingInfo()
@@ -314,6 +335,55 @@ final class PlayerManager: ObservableObject {
                 self.showToast("Download failed")
             }
         }
+    }
+
+    func playNextInQueue(_ track: Track) {
+        let insertAt = min(queue.count, max(0, currentIndex + 1))
+        queue.insert(track, at: insertAt)
+        showToast("Playing \"\(track.title)\" next")
+    }
+
+    func addToQueue(_ track: Track) {
+        queue.append(track)
+        showToast("Added \"\(track.title)\" to queue")
+    }
+
+    func startRadio(for track: Track) {
+        showToast("Starting radio for \"\(track.title)\"...")
+        Task {
+            let radio = await MusicEngine.shared.startRadio(for: track)
+            if !radio.isEmpty {
+                self.playQueue(radio, startIndex: 0, title: "\(track.title) Radio")
+            }
+        }
+    }
+
+    func createPlaylist(name: String) {
+        let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty else { return }
+        store.playlists.insert(UserPlaylist(id: UUID().uuidString, name: clean, tracks: []), at: 0)
+        saveStore()
+        showToast("Created playlist \"\(clean)\"")
+    }
+
+    func addTrack(_ track: Track, toPlaylist playlistId: String) {
+        guard let idx = store.playlists.firstIndex(where: { $0.id == playlistId }) else { return }
+        if !store.playlists[idx].tracks.contains(where: { $0.id == track.id }) {
+            store.playlists[idx].tracks.append(track)
+            saveStore()
+        }
+        showToast("Added to \"\(store.playlists[idx].name)\"")
+    }
+
+    func deletePlaylist(id: String) {
+        store.playlists.removeAll { $0.id == id }
+        saveStore()
+    }
+
+    func applyEqPreset(_ name: String, bands: [Double]) {
+        store.eqPreset = name
+        store.eqBands = bands
+        saveStore()
     }
 
     func toggleShuffle() {

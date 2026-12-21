@@ -15,16 +15,29 @@ struct ContentView: View {
 
     // Search state
     @State private var searchQuery = ""
+    @State private var searchSuggestions: [String] = []
     @State private var searchResults: [Track] = []
     @State private var isSearching = false
 
     // Library state
     @State private var librarySegment = 0
+    @State private var showNewPlaylistAlert = false
+    @State private var newPlaylistName = ""
+    @State private var openedPlaylistId: String?
 
-    // Settings update status
+    // Settings state
     @State private var updateStatus = "Check GitHub Releases for new iOS (.ipa) updates."
+    @State private var showChangelog = false
 
     private let moods = ["Relax", "Energize", "Feel good", "Sleep", "Sad", "Romance", "Workout"]
+    private let eqPresets: [(String, [Double])] = [
+        ("Flat", [0, 0, 0, 0, 0]),
+        ("Bass Boost", [7, 4, 0, 1, 2]),
+        ("Vocal", [-2, 1, 5, 4, 1]),
+        ("Electronic", [5, 2, -1, 3, 5]),
+        ("Chill", [3, 1, 0, -2, -1])
+    ]
+    private let eqLabels = ["60Hz", "230Hz", "910Hz", "3.6kHz", "14kHz"]
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -49,19 +62,16 @@ struct ContentView: View {
             }
             .tint(NexBeatColors.accent)
 
-            // Floating Glass Mini-Player above Tab Bar
             if let track = player.currentTrack {
                 miniPlayerBar(track: track)
                     .padding(.horizontal, 12)
                     .padding(.bottom, 58)
             }
 
-            // Lightweight Christmas Snowfall & Santa Sleigh Overlay
             if player.store.christmasMode {
                 ChristmasSnowView()
             }
 
-            // Toast Notification
             if let toast = player.toastMessage {
                 Text(toast)
                     .font(.caption.bold())
@@ -78,6 +88,32 @@ struct ContentView: View {
         .preferredColorScheme(.dark)
         .sheet(isPresented: $showFullPlayer) {
             FullPlayerView(player: player)
+        }
+        .sheet(isPresented: $showChangelog) {
+            NavigationStack {
+                List {
+                    Section("v4.8.0 — Christmas Edition (170)") {
+                        Text("🎄 Lightweight Christmas snowfall & gliding Santa sleigh across iOS, Android, Windows & macOS")
+                        Text("🎵 Full native SwiftUI experience: Custom Playlists, 3-Provider Synced Lyrics, Start Radio, 5-Band EQ, Smooth Crossfade, ListenBrainz Scrobbling & Queue Sheet")
+                        Text("⬆️ OS-specific GitHub Releases updater (.ipa only for iOS)")
+                    }
+                }
+                .scrollContentBackground(.hidden)
+                .background(NexBeatColors.bg)
+                .navigationTitle("Changelog")
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) { Button("Done") { showChangelog = false } }
+                }
+            }
+            .preferredColorScheme(.dark)
+        }
+        .alert("New Playlist", isPresented: $showNewPlaylistAlert) {
+            TextField("Playlist name", text: $newPlaylistName)
+            Button("Cancel", role: .cancel) { newPlaylistName = "" }
+            Button("Create") {
+                player.createPlaylist(name: newPlaylistName)
+                newPlaylistName = ""
+            }
         }
         .alert(item: $player.pendingUpdate) { upd in
             Alert(
@@ -103,7 +139,6 @@ struct ContentView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    // Header
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("NEXBEAT")
@@ -197,17 +232,22 @@ struct ContentView: View {
                             }
                         }
                     } else {
-                        // Quick Access Cards
-                        HStack(spacing: 10) {
+                        // 4 Quick Access Cards (2x2 matching Android!)
+                        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                             quickCard(title: "Liked", subtitle: "\(player.store.liked.count) songs", icon: "heart.fill", color: NexBeatColors.rose) {
                                 librarySegment = 0; selectedTab = 2
                             }
                             quickCard(title: "Offline", subtitle: "\(player.store.downloads.count) saved", icon: "arrow.down.circle.fill", color: NexBeatColors.accent) {
+                                librarySegment = 2; selectedTab = 2
+                            }
+                            quickCard(title: "Playlists", subtitle: "\(player.store.playlists.count) lists", icon: "music.note.list", color: .orange) {
                                 librarySegment = 1; selectedTab = 2
+                            }
+                            quickCard(title: "History", subtitle: "\(player.store.history.count) recent", icon: "clock.fill", color: .indigo) {
+                                librarySegment = 3; selectedTab = 2
                             }
                         }
 
-                        // Speed Dial 3x3
                         Text("Speed dial")
                             .font(.title3.bold())
                             .foregroundColor(.white)
@@ -234,7 +274,6 @@ struct ContentView: View {
                                     .clipShape(RoundedRectangle(cornerRadius: 14))
                                 }
                             }
-                            // Shuffle Tile
                             Button {
                                 guard !speedDial.isEmpty else { return }
                                 player.store.shuffle = true
@@ -251,7 +290,6 @@ struct ContentView: View {
                             }
                         }
 
-                        // Trending Now
                         if !trending.isEmpty {
                             Text("Trending Now")
                                 .font(.title3.bold())
@@ -270,7 +308,7 @@ struct ContentView: View {
         }
     }
 
-    // MARK: - Search Tab
+    // MARK: - Search Tab (Live Suggestions + History)
     private var searchView: some View {
         NavigationStack {
             VStack(spacing: 12) {
@@ -279,9 +317,17 @@ struct ContentView: View {
                     TextField("Search songs, artists, moods...", text: $searchQuery)
                         .foregroundColor(.white)
                         .submitLabel(.search)
-                        .onSubmit { Task { await runSearch() } }
+                        .onChange(of: searchQuery) { newVal in
+                            Task {
+                                searchSuggestions = await MusicEngine.shared.fetchSearchSuggestions(query: newVal)
+                            }
+                        }
+                        .onSubmit { Task { await runSearch(searchQuery) } }
                     if !searchQuery.isEmpty {
-                        Button { searchQuery = "" } label: {
+                        Button {
+                            searchQuery = ""
+                            searchSuggestions = []
+                        } label: {
                             Image(systemName: "xmark.circle.fill").foregroundColor(NexBeatColors.muted)
                         }
                     }
@@ -291,6 +337,65 @@ struct ContentView: View {
                 .clipShape(Capsule())
                 .padding(.horizontal, 16)
                 .padding(.top, 10)
+
+                if !searchSuggestions.isEmpty {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(searchSuggestions, id: \.self) { sugg in
+                                Button {
+                                    searchQuery = sugg
+                                    searchSuggestions = []
+                                    Task { await runSearch(sugg) }
+                                } label: {
+                                    Text(sugg)
+                                        .font(.caption.weight(.semibold))
+                                        .padding(.horizontal, 12)
+                                        .padding(.vertical, 6)
+                                        .background(NexBeatColors.card)
+                                        .foregroundColor(.white)
+                                        .clipShape(Capsule())
+                                }
+                            }
+                        }
+                        .padding(.horizontal, 16)
+                    }
+                }
+
+                if !player.store.searchHistory.isEmpty && searchResults.isEmpty && !isSearching {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            Text("RECENT SEARCHES")
+                                .font(.caption2.weight(.heavy))
+                                .foregroundColor(NexBeatColors.accent)
+                            Spacer()
+                            Button("Clear") {
+                                player.store.searchHistory = []
+                                player.saveStore()
+                            }
+                            .font(.caption.bold())
+                            .foregroundColor(NexBeatColors.muted)
+                        }
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(player.store.searchHistory, id: \.self) { item in
+                                    Button {
+                                        searchQuery = item
+                                        Task { await runSearch(item) }
+                                    } label: {
+                                        Text(item)
+                                            .font(.caption)
+                                            .padding(.horizontal, 12)
+                                            .padding(.vertical, 6)
+                                            .background(NexBeatColors.card)
+                                            .foregroundColor(.white)
+                                            .clipShape(Capsule())
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                }
 
                 if isSearching {
                     ProgressView("Searching...").tint(NexBeatColors.accent).padding(.top, 30)
@@ -312,54 +417,189 @@ struct ContentView: View {
         }
     }
 
-    // MARK: - Library Tab
+    // MARK: - Library Tab (Liked, Playlists, Offline, History)
     private var libraryView: some View {
         NavigationStack {
             VStack(spacing: 12) {
                 Picker("Library", selection: $librarySegment) {
                     Text("Liked").tag(0)
-                    Text("Offline").tag(1)
-                    Text("History").tag(2)
+                    Text("Playlists").tag(1)
+                    Text("Offline").tag(2)
+                    Text("History").tag(3)
                 }
                 .pickerStyle(.segmented)
                 .padding(.horizontal, 16)
 
-                let items: [Track] = librarySegment == 0 ? player.store.liked : (librarySegment == 1 ? player.store.downloads : player.store.history)
-                ScrollView {
-                    LazyVStack(spacing: 8) {
-                        if items.isEmpty {
-                            Text("No tracks here yet.")
-                                .foregroundColor(NexBeatColors.muted)
-                                .padding(.top, 40)
-                        } else {
-                            ForEach(Array(items.enumerated()), id: \.element.id) { idx, t in
-                                trackRow(t, in: items, index: idx, label: "Library")
+                if librarySegment == 1 {
+                    playlistsContent
+                } else {
+                    let items: [Track] = librarySegment == 0 ? player.store.liked : (librarySegment == 2 ? player.store.downloads : player.store.history)
+                    ScrollView {
+                        LazyVStack(spacing: 8) {
+                            if items.isEmpty {
+                                Text("No tracks here yet.")
+                                    .foregroundColor(NexBeatColors.muted)
+                                    .padding(.top, 40)
+                            } else {
+                                ForEach(Array(items.enumerated()), id: \.element.id) { idx, t in
+                                    trackRow(t, in: items, index: idx, label: "Library")
+                                }
                             }
                         }
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 130)
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 130)
                 }
             }
             .background(NexBeatColors.bg)
             .navigationTitle("Library")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { showNewPlaylistAlert = true } label: {
+                        Image(systemName: "plus.circle.fill").foregroundColor(NexBeatColors.accent)
+                    }
+                }
+            }
         }
     }
 
-    // MARK: - Settings Tab
+    private var playlistsContent: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                if let pid = openedPlaylistId, let pl = player.store.playlists.first(where: { $0.id == pid }) {
+                    HStack {
+                        Button("← All Playlists") { openedPlaylistId = nil }
+                            .font(.caption.bold()).foregroundColor(NexBeatColors.accent)
+                        Spacer()
+                        if !pl.tracks.isEmpty {
+                            Button("Play All") { player.playQueue(pl.tracks, startIndex: 0, title: pl.name) }
+                                .font(.caption.bold()).foregroundColor(NexBeatColors.accentBright)
+                        }
+                        Button("Delete", role: .destructive) {
+                            player.deletePlaylist(id: pl.id)
+                            openedPlaylistId = nil
+                        }
+                        .font(.caption)
+                    }
+                    Text("\(pl.name) (\(pl.tracks.count))").font(.title3.bold()).foregroundColor(.white)
+                    if pl.tracks.isEmpty {
+                        Text("Use the ⋮ menu on any song to add it to this playlist.")
+                            .font(.caption).foregroundColor(NexBeatColors.muted)
+                    } else {
+                        ForEach(Array(pl.tracks.enumerated()), id: \.element.id) { idx, t in
+                            trackRow(t, in: pl.tracks, index: idx, label: pl.name)
+                        }
+                    }
+                } else {
+                    if player.store.playlists.isEmpty {
+                        Text("No playlists yet. Tap + in the top right to create one.")
+                            .foregroundColor(NexBeatColors.muted)
+                            .padding(.top, 30)
+                    } else {
+                        ForEach(player.store.playlists) { pl in
+                            Button { openedPlaylistId = pl.id } label: {
+                                HStack {
+                                    Image(systemName: "music.note.list")
+                                        .foregroundColor(NexBeatColors.accent)
+                                        .frame(width: 44, height: 44)
+                                        .background(NexBeatColors.accent.opacity(0.15))
+                                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(pl.name).font(.headline).foregroundColor(.white)
+                                        Text("\(pl.tracks.count) tracks").font(.caption).foregroundColor(NexBeatColors.muted)
+                                    }
+                                    Spacer()
+                                    Image(systemName: "chevron.right").foregroundColor(NexBeatColors.muted)
+                                }
+                                .padding(10)
+                                .background(NexBeatColors.card)
+                                .clipShape(RoundedRectangle(cornerRadius: 14))
+                            }
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 130)
+        }
+    }
+
+    // MARK: - Settings Tab (EQ, Themes, Crossfade, ListenBrainz, Updates, Developer)
     private var settingsView: some View {
         NavigationStack {
             Form {
-                Section("Theme & Playback") {
+                Section("Appearance & Theme") {
+                    Picker("Player Style", selection: Binding(
+                        get: { player.store.playerTheme },
+                        set: { player.store.playerTheme = $0; player.saveStore() }
+                    )) {
+                        ForEach(PlayerThemeStyle.allCases) { style in
+                            Text(style.rawValue).tag(style)
+                        }
+                    }
                     Toggle("Christmas Snow & Santa 🎄", isOn: Binding(
                         get: { player.store.christmasMode },
                         set: { player.store.christmasMode = $0; player.saveStore() }
                     ))
+                }
+
+                Section("Audio & 5-Band Equalizer") {
+                    Toggle("Smooth Crossfade", isOn: Binding(
+                        get: { player.store.crossfade },
+                        set: { player.store.crossfade = $0; player.saveStore() }
+                    ))
                     HStack {
-                        Text("Playback Speed")
-                        Spacer()
-                        Text(String(format: "%.2gx", player.store.playbackRate))
-                            .foregroundColor(NexBeatColors.accent)
+                        Text("Speed (\(String(format: "%.2gx", player.store.playbackRate)))")
+                        Slider(value: Binding(
+                            get: { Double(player.store.playbackRate) },
+                            set: { player.setPlaybackRate(Float($0)) }
+                        ), in: 0.5...2.0, step: 0.05)
+                        .tint(NexBeatColors.accent)
+                    }
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(eqPresets, id: \.0) { preset in
+                                Button(preset.0) {
+                                    player.applyEqPreset(preset.0, bands: preset.1)
+                                }
+                                .font(.caption.bold())
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 6)
+                                .background(player.store.eqPreset == preset.0 ? NexBeatColors.accent : NexBeatColors.card)
+                                .foregroundColor(player.store.eqPreset == preset.0 ? .black : .white)
+                                .clipShape(Capsule())
+                            }
+                        }
+                    }
+                    ForEach(0..<5, id: \.self) { idx in
+                        HStack {
+                            Text(eqLabels[idx]).font(.caption).frame(width: 48, alignment: .leading)
+                            Slider(value: Binding(
+                                get: { idx < player.store.eqBands.count ? player.store.eqBands[idx] : 0 },
+                                set: { val in
+                                    var bands = player.store.eqBands.count == 5 ? player.store.eqBands : [0, 0, 0, 0, 0]
+                                    bands[idx] = val
+                                    player.applyEqPreset("Custom", bands: bands)
+                                }
+                            ), in: -12...12, step: 1)
+                            .tint(NexBeatColors.accent)
+                            Text("\(Int(idx < player.store.eqBands.count ? player.store.eqBands[idx] : 0)) dB")
+                                .font(.caption2.monospacedDigit())
+                                .frame(width: 38, alignment: .trailing)
+                        }
+                    }
+                }
+
+                Section("Connections & Scrobbling") {
+                    Toggle("ListenBrainz Scrobbling", isOn: Binding(
+                        get: { player.store.listenBrainzEnabled },
+                        set: { player.store.listenBrainzEnabled = $0; player.saveStore() }
+                    ))
+                    if player.store.listenBrainzEnabled {
+                        SecureField("ListenBrainz User Token", text: Binding(
+                            get: { player.store.listenBrainzToken },
+                            set: { player.store.listenBrainzToken = $0; player.saveStore() }
+                        ))
                     }
                 }
 
@@ -382,20 +622,26 @@ struct ContentView: View {
                             }
                         }
                     }
+                    Button("View Changelog") { showChangelog = true }
                 }
 
                 Section("Developer") {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Theekshana Dinujaya ⚡").font(.headline)
-                        Text("Creator & Lead Architect of NexBeat · Sri Lanka")
-                            .font(.caption)
-                            .foregroundColor(NexBeatColors.accent)
-                        Text("100% Free Pure Guest Mode — Zero tracking, ads, or accounts.")
-                            .font(.caption)
-                            .foregroundColor(NexBeatColors.muted)
+                    HStack(spacing: 12) {
+                        Image("dev_avatar")
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: 50, height: 50)
+                            .clipShape(Circle())
+                            .overlay(Circle().stroke(NexBeatColors.accent, lineWidth: 2))
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Theekshana Dinujaya ⚡").font(.headline)
+                            Text("Creator & Lead Architect · Sri Lanka")
+                                .font(.caption)
+                                .foregroundColor(NexBeatColors.accent)
+                        }
                     }
                     Link("GitHub Profile (PandaSL2)", destination: URL(string: "https://github.com/PandaSL2")!)
-                    Link("Buy Me a Coffee (Ko-fi)", destination: URL(string: "https://ko-fi.com/theekshanadinujaya")!)
+                    Link("☕ Buy Me a Coffee (Ko-fi)", destination: URL(string: "https://ko-fi.com/theekshanadinujaya")!)
                 }
             }
             .scrollContentBackground(.hidden)
@@ -493,9 +739,27 @@ struct ContentView: View {
                 Image(systemName: player.isLiked(track) ? "heart.fill" : "heart")
                     .foregroundColor(player.isLiked(track) ? NexBeatColors.rose : NexBeatColors.muted)
             }
-            Button { player.download(track) } label: {
-                Image(systemName: player.isDownloaded(track) ? "checkmark.circle.fill" : "arrow.down.circle")
-                    .foregroundColor(player.isDownloaded(track) ? NexBeatColors.accent : NexBeatColors.muted)
+            Menu {
+                Button { player.playNextInQueue(track) } label: { Label("Play Next", systemImage: "text.insert") }
+                Button { player.addToQueue(track) } label: { Label("Add to Queue", systemImage: "text.append") }
+                Button { player.startRadio(for: track) } label: { Label("Start Radio", systemImage: "dot.radiowaves.left.and.right") }
+                Button { player.download(track) } label: {
+                    Label(player.isDownloaded(track) ? "Saved Offline" : "Download Offline", systemImage: "arrow.down.circle")
+                }
+                if !player.store.playlists.isEmpty {
+                    Menu("Add to Playlist") {
+                        ForEach(player.store.playlists) { pl in
+                            Button(pl.name) { player.addTrack(track, toPlaylist: pl.id) }
+                        }
+                    }
+                }
+                if track.source == "youtube", let shareURL = URL(string: "https://music.youtube.com/watch?v=\(track.id)") {
+                    ShareLink(item: shareURL) { Label("Share Song", systemImage: "square.and.arrow.up") }
+                }
+            } label: {
+                Image(systemName: "ellipsis")
+                    .foregroundColor(NexBeatColors.muted)
+                    .frame(width: 28, height: 28)
             }
         }
         .padding(8)
@@ -518,18 +782,19 @@ struct ContentView: View {
     }
 
     private func toggleMood(_ mood: String) async {
-        if activeMood == mood {
-            activeMood = nil
-            return
-        }
+        if activeMood == mood { activeMood = nil; return }
         activeMood = mood
         moodTracks = await MusicEngine.shared.fetchMoodFeed(mood: mood)
     }
 
-    private func runSearch() async {
-        let q = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+    private func runSearch(_ raw: String) async {
+        let q = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty else { return }
         isSearching = true
+        searchSuggestions = []
+        player.store.searchHistory = [q] + player.store.searchHistory.filter { $0.lowercased() != q.lowercased() }
+        if player.store.searchHistory.count > 10 { player.store.searchHistory = Array(player.store.searchHistory.prefix(10)) }
+        player.saveStore()
         searchResults = await MusicEngine.shared.searchSongs(query: q)
         isSearching = false
     }
