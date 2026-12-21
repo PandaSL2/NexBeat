@@ -1,0 +1,44 @@
+name: Build NexBeat macOS (.dmg)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - macos-release
+    paths:
+      - 'Mac Version/**'
+      - '.github/workflows/build-mac.yml'
+
+jobs:
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        working-directory: Mac Version
+        run: npm install --no-audit --no-fund
+
+      - name: Build macOS DMG (Apple Silicon & Intel)
+        working-directory: Mac Version
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npm run build
+
+      - name: List built macOS installers
+        working-directory: Mac Version
+        run: ls -lh "Mac Version Release"
+
+      - name: Upload macOS Release Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: NexBeat-macOS-Release
+          path: |
+            Mac Version/Mac Version Release/*.dmg
+            Mac Version/Mac Version Release/*.zip

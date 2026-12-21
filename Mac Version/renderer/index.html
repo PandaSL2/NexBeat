@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' http://127.0.0.1:* https:; img-src 'self' https: http: data: blob:; media-src 'self' http://127.0.0.1:* https: blob:; style-src 'self' 'unsafe-inline'; script-src 'self';" />
+  <title>NexBeat</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="ambient-bg" class="ambient-bg"></div>
+  <!-- Lightweight GPU Christmas Snowfall & Gliding Santa Sleigh Overlay -->
+  <div id="christmas-layer" class="christmas-layer" aria-hidden="true">
+    <div class="santa-sleigh">
+      <svg viewBox="0 0 220 48" width="150" height="33" fill="none">
+        <!-- Subtle glowing trail -->
+        <path d="M2 30 Q 45 36, 95 28" stroke="rgba(255,215,120,0.35)" stroke-width="1.5" stroke-dasharray="4 4"/>
+        <!-- Sleigh -->
+        <path d="M58 34 L98 34 C104 34 108 30 109 26 M64 34 L68 23 L95 23 L99 30 L64 34 Z" stroke="#ffd88a" stroke-width="2" fill="rgba(217,56,72,0.55)" stroke-linecap="round"/>
+        <!-- Santa silhouette -->
+        <circle cx="80" cy="17" r="4.5" fill="#fff5e6"/>
+        <path d="M75 15 L81 9 L86 15 Z" fill="#e63946"/>
+        <circle cx="81" cy="8.5" r="1.6" fill="#ffffff"/>
+        <!-- Reins -->
+        <path d="M98 24 L132 22 L166 20" stroke="rgba(255,216,138,0.5)" stroke-width="1"/>
+        <!-- Reindeer 1 & 2 (minimal sleek silhouettes) -->
+        <g fill="rgba(255,235,205,0.75)">
+          <ellipse cx="136" cy="24" rx="8" ry="4"/>
+          <circle cx="144" cy="19" r="3"/>
+          <path d="M145 16 L147 12 M144 16 L142 12" stroke="rgba(255,235,205,0.75)" stroke-width="1.2"/>
+          <ellipse cx="172" cy="22" rx="8.5" ry="4"/>
+          <circle cx="180" cy="17" r="3"/>
+          <circle cx="183.5" cy="17.5" r="1.4" fill="#ff4d6d"/>
+          <path d="M181 14 L183 10 M180 14 L178 10" stroke="rgba(255,235,205,0.75)" stroke-width="1.2"/>
+        </g>
+      </svg>
+    </div>
+    <div id="snow-flakes" class="snow-flakes"></div>
+  </div>
+
+  <!-- Custom Frameless Titlebar -->
+  <header id="titlebar" class="titlebar">
+    <div class="titlebar-left">
+      <img src="icon.png" alt="NexBeat" class="brand-icon" />
+      <span class="brand-name">NexBeat</span>
+      <span class="brand-badge">PC</span>
+    </div>
+
+    <nav class="titlebar-nav">
+      <button class="nav-pill active" data-view="home">Home</button>
+      <button class="nav-pill" data-view="search">Search</button>
+      <button class="nav-pill" data-view="library">Library</button>
+      <button class="nav-pill" data-view="settings">Settings</button>
+    </nav>
+
+    <div class="titlebar-right">
+      <div class="quick-search-wrap">
+        <svg viewBox="0 0 24 24" class="icon-sm"><path fill="currentColor" d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+        <input id="top-search-input" type="text" placeholder="Search songs, artists... (Ctrl+F)" autocomplete="off" />
+      </div>
+      <div id="win-controls" class="win-controls">
+        <button id="btn-min" class="win-btn" title="Minimize">&#x2013;</button>
+        <button id="btn-max" class="win-btn" title="Maximize">&#x25A1;</button>
+        <button id="btn-close" class="win-btn win-close" title="Close">&#x2715;</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Scrollable Content -->
+  <main id="main-content" class="main-content">
+    <!-- HOME VIEW -->
+    <section id="view-home" class="view active">
+      <div class="quick-grid">
+        <button class="quick-card" data-libtab="liked">
+          <div class="quick-icon rose">&#9829;</div>
+          <div class="quick-text">
+            <strong>Liked</strong>
+            <span id="count-liked">0 songs</span>
+          </div>
+        </button>
+        <button class="quick-card" data-libtab="downloads">
+          <div class="quick-icon emerald">&#8595;</div>
+          <div class="quick-text">
+            <strong>Downloads</strong>
+            <span id="count-downloads">0 offline</span>
+          </div>
+        </button>
+        <button class="quick-card" data-libtab="playlists">
+          <div class="quick-icon amber">&#9776;</div>
+          <div class="quick-text">
+            <strong>Playlists</strong>
+            <span id="count-playlists">0 playlists</span>
+          </div>
+        </button>
+        <button class="quick-card" data-libtab="local">
+          <div class="quick-icon indigo">&#9835;</div>
+          <div class="quick-text">
+            <strong>Local Files</strong>
+            <span id="count-local">Drop audio here</span>
+          </div>
+        </button>
+      </div>
+
+      <!-- Working Mood Chips -->
+      <div class="mood-bar" id="mood-bar">
+        <button class="mood-chip" data-mood="Relax">Relax</button>
+        <button class="mood-chip" data-mood="Energize">Energize</button>
+        <button class="mood-chip" data-mood="Feel good">Feel good</button>
+        <button class="mood-chip" data-mood="Sleep">Sleep</button>
+        <button class="mood-chip" data-mood="Sad">Sad</button>
+        <button class="mood-chip" data-mood="Romance">Romance</button>
+        <button class="mood-chip" data-mood="Workout">Workout</button>
+      </div>
+
+      <!-- Mood Results Panel -->
+      <div id="mood-results-section" class="section hidden">
+        <div class="section-header">
+          <div>
+            <span class="section-eyebrow">FOR YOUR MOOD</span>
+            <h2 id="mood-results-title">Relax</h2>
+          </div>
+          <button id="btn-clear-mood" class="ghost-btn">Back to Home</button>
+        </div>
+        <div id="mood-tracks-grid" class="card-grid"></div>
+      </div>
+
+      <!-- Default Home Feed -->
+      <div id="home-default-feed">
+        <div class="instant-mix-card">
+          <div class="instant-mix-info">
+            <span class="section-eyebrow">PERSONALIZED FOR YOU</span>
+            <h2>Instant Mix</h2>
+            <p>20+ tracks dynamically blended from your listening patterns, favorites, and fresh discoveries.</p>
+          </div>
+          <div class="instant-mix-actions">
+            <button id="btn-instant-mix" class="primary-btn"><span>&#9654;</span> Start Instant Mix</button>
+            <button id="btn-add-local-home" class="ghost-btn">+ Add Local Music</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <div class="section-header">
+            <div>
+              <span class="section-eyebrow">QUICK PICKS</span>
+              <h2>Speed Dial</h2>
+            </div>
+            <button id="btn-refresh-home" class="ghost-btn">Refresh</button>
+          </div>
+          <div id="speed-dial-grid" class="speed-dial-grid"></div>
+        </div>
+
+        <div class="section">
+          <div class="section-header">
+            <div>
+              <span class="section-eyebrow">DISCOVER</span>
+              <h2>Trending Now</h2>
+            </div>
+          </div>
+          <div id="trending-grid" class="card-grid"></div>
+        </div>
+
+        <div class="section">
+          <div class="section-header">
+            <div>
+              <span class="section-eyebrow">FOCUS &amp; CHILL</span>
+              <h2>Ambient &amp; Chill</h2>
+            </div>
+          </div>
+          <div id="chill-grid" class="card-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEARCH VIEW -->
+    <section id="view-search" class="view">
+      <div class="search-hero">
+        <input id="main-search-input" type="text" placeholder="Search any song, artist, language, or mood..." autocomplete="off" />
+        <button id="btn-do-search" class="primary-btn">Search</button>
+      </div>
+      <!-- Live Suggestions -->
+      <div id="search-suggestions" class="chip-row hidden"></div>
+      <!-- Recent Searches -->
+      <div id="search-history-wrap" class="search-history-wrap hidden">
+        <div class="search-history-head">
+          <span class="section-eyebrow">RECENT SEARCHES</span>
+          <button id="btn-clear-search-history" class="text-btn">Clear</button>
+        </div>
+        <div id="search-history-chips" class="chip-row"></div>
+      </div>
+      <div id="search-status" class="status-note">Type a song or artist to stream instantly.</div>
+      <div id="search-results-list" class="track-list"></div>
+    </section>
+
+    <!-- LIBRARY VIEW -->
+    <section id="view-library" class="view">
+      <div class="library-header">
+        <div class="lib-tabs">
+          <button class="lib-tab active" data-tab="liked">Liked</button>
+          <button class="lib-tab" data-tab="playlists">Playlists</button>
+          <button class="lib-tab" data-tab="downloads">Downloads</button>
+          <button class="lib-tab" data-tab="history">History</button>
+          <button class="lib-tab" data-tab="local">Local Files</button>
+        </div>
+        <div class="lib-actions">
+          <button id="btn-new-playlist" class="ghost-btn">+ New Playlist</button>
+          <button id="btn-pick-local" class="primary-btn">+ Import Local Audio</button>
+          <button id="btn-open-downloads" class="ghost-btn">Downloads Folder</button>
+        </div>
+      </div>
+      <div id="library-track-list" class="track-list"></div>
+    </section>
+
+    <!-- SETTINGS VIEW -->
+    <section id="view-settings" class="view">
+      <div class="settings-grid">
+        <!-- Equalizer Card -->
+        <div class="settings-card">
+          <span class="section-eyebrow">AUDIO ENGINE</span>
+          <h3>5-Band Equalizer</h3>
+          <div class="eq-presets" id="eq-presets">
+            <button class="mood-chip active" data-preset="Flat">Flat</button>
+            <button class="mood-chip" data-preset="Bass Boost">Bass Boost</button>
+            <button class="mood-chip" data-preset="Vocal">Vocal</button>
+            <button class="mood-chip" data-preset="Electronic">Electronic</button>
+            <button class="mood-chip" data-preset="Chill">Chill</button>
+          </div>
+          <div class="eq-sliders" id="eq-sliders">
+            <div class="eq-band"><input type="range" min="-12" max="12" step="1" value="0" data-band="0" /><span>60Hz</span></div>
+            <div class="eq-band"><input type="range" min="-12" max="12" step="1" value="0" data-band="1" /><span>230Hz</span></div>
+            <div class="eq-band"><input type="range" min="-12" max="12" step="1" value="0" data-band="2" /><span>910Hz</span></div>
+            <div class="eq-band"><input type="range" min="-12" max="12" step="1" value="0" data-band="3" /><span>3.6kHz</span></div>
+            <div class="eq-band"><input type="range" min="-12" max="12" step="1" value="0" data-band="4" /><span>14kHz</span></div>
+          </div>
+        </div>
+
+        <!-- Playback & Tempo Card -->
+        <div class="settings-card">
+          <span class="section-eyebrow">PLAYBACK &amp; TEMPO</span>
+          <h3>Speed, Sleep Timer &amp; Crossfade</h3>
+          <div class="setting-row">
+            <span>Playback Speed (<strong id="speed-label">1.0x</strong>)</span>
+            <input id="speed-slider" type="range" min="0.5" max="2.0" step="0.05" value="1.0" />
+          </div>
+          <div class="setting-row">
+            <span>Sleep Timer</span>
+            <select id="sleep-timer-select" class="dark-select">
+              <option value="0">Off</option>
+              <option value="15">15 minutes</option>
+              <option value="30">30 minutes</option>
+              <option value="45">45 minutes</option>
+              <option value="60">60 minutes</option>
+              <option value="track">End of current track</option>
+            </select>
+          </div>
+          <div class="setting-row">
+            <span>Smooth Crossfade</span>
+            <input id="crossfade-toggle" type="checkbox" />
+          </div>
+          <div class="setting-row">
+            <span>Christmas Snow &amp; Santa Theme &#127876;</span>
+            <input id="christmas-toggle" type="checkbox" checked />
+          </div>
+          <p id="sleep-status-text" class="muted" style="margin-top:8px;">Sleep timer is off.</p>
+        </div>
+
+        <!-- Software Update & Changelog Card -->
+        <div class="settings-card">
+          <span class="section-eyebrow">SOFTWARE UPDATES</span>
+          <h3>NexBeat <span id="about-version">v4.7.2</span></h3>
+          <p id="update-status-text" class="muted">Check GitHub Releases for the latest NexBeat version.</p>
+          <div class="settings-actions">
+            <button id="btn-check-update" class="primary-btn">Check for Updates</button>
+            <button id="btn-github-releases" class="ghost-btn">View Releases</button>
+          </div>
+          <div class="changelog-box">
+            <span class="section-eyebrow" style="margin-bottom:6px;">WHAT'S NEW IN <span id="changelog-version">v4.8.0</span> &#127876;</span>
+            <ul>
+              <li>Crash-free playback engine &amp; refreshed Home feed that loads new tracks every time</li>
+              <li>Smooth slide-down Full Player when switching pages &amp; sleek dark lyrics scrollbars</li>
+              <li>Lightweight Christmas snowfall &amp; Santa sleigh animation + OS-specific in-app updates</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Shortcuts & Drag-Drop Guide -->
+        <div class="settings-card">
+          <span class="section-eyebrow">DESKTOP CONTROLS</span>
+          <h3>Shortcuts &amp; Drag-and-Drop</h3>
+          <ul class="shortcuts-list">
+            <li><span>Play / Pause</span><kbd>Space</kbd></li>
+            <li><span>Seek -5s / +5s</span><kbd>&#8592; / &#8594;</kbd></li>
+            <li><span>Quick Search</span><kbd>Ctrl + F</kbd></li>
+            <li><span>Full Player &amp; Lyrics</span><kbd>Ctrl + L</kbd></li>
+            <li><span>Local Music</span><kbd>Drag &amp; Drop Files / Folders</kbd></li>
+          </ul>
+        </div>
+
+        <!-- Developer Card -->
+        <div class="settings-card dev-card">
+          <span class="section-eyebrow">DEVELOPER</span>
+          <div class="dev-header">
+            <img src="dev_avatar.webp" alt="Theekshana Dinujaya" class="dev-avatar" />
+            <div class="dev-title-col">
+              <h3>Theekshana Dinujaya &#9889;</h3>
+              <span class="dev-role">Creator &amp; Lead Architect of NexBeat · Sri Lanka</span>
+            </div>
+          </div>
+          <p class="muted" style="margin-top:10px;line-height:1.5;">
+            Crafting fast, lightweight, expressive music software for Android, Windows &amp; macOS listeners worldwide.
+          </p>
+          <div class="settings-actions">
+            <button id="btn-github-profile" class="ghost-btn">GitHub (PandaSL2)</button>
+            <button id="btn-kofi-support" class="primary-btn">&#9749; Buy Me a Coffee</button>
+          </div>
+        </div>
+
+        <!-- Privacy & About Card -->
+        <div class="settings-card">
+          <span class="section-eyebrow">PRIVACY &amp; ABOUT</span>
+          <h3>Pure Guest Mode &#128737;</h3>
+          <ul class="privacy-list">
+            <li><strong>100% Free &amp; Private:</strong> Zero tracking, ads, or personal data collection.</li>
+            <li><strong>Lightweight Desktop Engine:</strong> Low memory footprint with fast local &amp; online playback.</li>
+            <li><strong>Open Source:</strong> Built by Theekshana Dinujaya (PandaSL2). All media copyrights belong to their respective owners.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Floating Obsidian Glass Bottom Player Dock -->
+  <footer id="mini-player" class="mini-player">
+    <div id="mini-progress-track" class="mini-progress-track">
+      <div id="mini-progress-fill" class="mini-progress-fill"></div>
+    </div>
+
+    <div class="mini-inner">
+      <div id="mini-track-trigger" class="mini-left" title="Click to open Full Player &amp; Lyrics">
+        <div class="mini-art-wrap">
+          <svg class="mini-ring" viewBox="0 0 48 48">
+            <circle cx="24" cy="24" r="21" class="ring-bg" />
+            <circle id="mini-ring-arc" cx="24" cy="24" r="21" class="ring-fg" />
+          </svg>
+          <img id="mini-art" src="icon.png" alt="Cover" class="mini-art" />
+        </div>
+        <div class="mini-meta">
+          <div id="mini-title" class="mini-title">Ready to play</div>
+          <div id="mini-artist" class="mini-artist">Select a song or drop audio files</div>
+        </div>
+      </div>
+
+      <div class="mini-center">
+        <button id="btn-shuffle" class="icon-btn" title="Shuffle">
+          <svg viewBox="0 0 24 24"><path fill="currentColor" d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>
+        </button>
+        <button id="btn-prev" class="icon-btn" title="Previous">
+          <svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+        </button>
+        <button id="btn-play" class="play-btn" title="Play / Pause">
+          <svg id="icon-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>
+        </button>
+        <button id="btn-next" class="icon-btn" title="Next">
+          <svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+        </button>
+        <button id="btn-repeat" class="icon-btn" title="Repeat">
+          <svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>
+        </button>
+      </div>
+
+      <div class="mini-right">
+        <span id="sleep-badge" class="sleep-badge hidden"></span>
+        <span id="mini-time" class="mini-time">0:00 / 0:00</span>
+        <button id="btn-like-mini" class="icon-btn" title="Like">&#9825;</button>
+        <button id="btn-lyrics-open" class="icon-btn" title="Full Player &amp; Synced Lyrics">
+          <svg viewBox="0 0 24 24"><path fill="currentColor" d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-3 10H7v-2h10v2zm-4 3H7v-2h6v2zm4-6H7V7h10v2z"/></svg>
+        </button>
+        <button id="btn-queue-toggle" class="icon-btn" title="Queue">
+          <svg viewBox="0 0 24 24"><path fill="currentColor" d="M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18c-.31-.11-.65-.18-1-.18-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V8h3V6h-5z"/></svg>
+        </button>
+        <div class="vol-wrap">
+          <svg viewBox="0 0 24 24" class="icon-sm"><path fill="currentColor" d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
+          <input id="volume-slider" type="range" min="0" max="1" step="0.01" value="0.85" />
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Full-Screen Now Playing + Synced Lyrics Overlay -->
+  <div id="full-player" class="full-player">
+    <div class="fp-topbar">
+      <button id="btn-fp-close" class="icon-btn" title="Minimize Player">&#x25BC;</button>
+      <div class="fp-header-center">
+        <span class="section-eyebrow">NOW PLAYING</span>
+        <span id="fp-queue-label" class="fp-queue-label">NexBeat Mix</span>
+      </div>
+      <div class="fp-topbar-actions">
+        <button id="btn-fp-radio" class="ghost-btn">Start Radio</button>
+        <button id="btn-fp-download" class="ghost-btn">&#8595; Download</button>
+        <button id="btn-fp-more" class="icon-btn" title="More options">&#8942;</button>
+      </div>
+    </div>
+
+    <div class="fp-body">
+      <div class="fp-left">
+        <img id="fp-art" src="icon.png" alt="Cover" class="fp-art" />
+        <div class="fp-meta">
+          <h2 id="fp-title">No track playing</h2>
+          <p id="fp-artist">Select a song to start</p>
+        </div>
+
+        <div id="waveform-seekbar" class="waveform-seekbar" title="Click to seek"></div>
+        <div class="fp-times">
+          <span id="fp-time-curr">0:00</span>
+          <span id="fp-time-dur">0:00</span>
+        </div>
+
+        <div class="fp-controls">
+          <button id="fp-btn-shuffle" class="icon-btn" title="Shuffle">
+            <svg viewBox="0 0 24 24"><path fill="currentColor" d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>
+          </button>
+          <button id="fp-btn-prev" class="fp-nav-btn" title="Previous">
+            <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+          </button>
+          <button id="fp-btn-play" class="fp-play-btn" title="Play / Pause">&#9654;</button>
+          <button id="fp-btn-next" class="fp-nav-btn" title="Next">
+            <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+          </button>
+          <button id="fp-btn-repeat" class="icon-btn" title="Repeat">
+            <svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg>
+          </button>
+        </div>
+
+        <div class="fp-sub-actions">
+          <button id="btn-fp-like" class="ghost-btn">&#9825; Like</button>
+          <button id="btn-fp-share" class="ghost-btn">Copy Link</button>
+          <button id="btn-fp-speed" class="ghost-btn">Speed: 1.0x</button>
+        </div>
+      </div>
+
+      <div class="fp-right">
+        <div class="fp-right-header">
+          <span class="section-eyebrow">SYNCED LYRICS</span>
+          <span id="lyrics-source-badge" class="muted">LRCLIB</span>
+        </div>
+        <div id="lyrics-container" class="lyrics-container">
+          <p class="lyric-empty">Play any song to view live synced lyrics.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide-out Queue Drawer -->
+  <aside id="queue-drawer" class="queue-drawer hidden">
+    <div class="queue-header">
+      <h3>Up Next</h3>
+      <button id="btn-queue-close" class="icon-btn">&#x2715;</button>
+    </div>
+    <div id="queue-list" class="queue-list"></div>
+  </aside>
+
+  <!-- Floating 3-Dot Track Context Menu -->
+  <div id="context-menu" class="context-menu hidden"></div>
+
+  <!-- Create Playlist Modal -->
+  <div id="playlist-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3>Create New Playlist</h3>
+      <input id="playlist-name-input" type="text" placeholder="e.g. Late Night Vibes" autocomplete="off" />
+      <div class="modal-actions">
+        <button id="btn-pl-cancel" class="ghost-btn">Cancel</button>
+        <button id="btn-pl-create" class="primary-btn">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Global Drag & Drop Overlay -->
+  <div id="drop-overlay" class="drop-overlay hidden">
+    <div class="drop-box">
+      <div class="drop-icon">&#9835;</div>
+      <h2>Drop Audio Files or Folders</h2>
+      <p>MP3, FLAC, WAV, M4A, OGG, OPUS — plays instantly in NexBeat</p>
+    </div>
+  </div>
+
+  <!-- In-App OS-Specific Update Modal -->
+  <div id="update-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <span class="section-eyebrow">NEW UPDATE AVAILABLE</span>
+      <h3 id="upd-modal-title" style="margin-top:6px;">NexBeat v4.8.0</h3>
+      <p id="upd-modal-desc" class="muted" style="margin-bottom:14px;line-height:1.5;">A newer version for your computer is ready to install.</p>
+      <div id="upd-progress-wrap" class="upd-progress-wrap hidden">
+        <div class="upd-progress-track"><div id="upd-progress-fill" class="upd-progress-fill"></div></div>
+        <span id="upd-progress-text" class="muted">Downloading... 0%</span>
+      </div>
+      <div class="modal-actions" style="margin-top:16px;">
+        <button id="btn-upd-later" class="ghost-btn">Later</button>
+        <button id="btn-upd-install" class="primary-btn">Download &amp; Install</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <audio id="audio-el" crossorigin="anonymous" preload="auto"></audio>
+  <script src="app.js"></script>
+</body>
+</html>

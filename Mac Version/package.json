@@ -1,0 +1,61 @@
+{
+  "name": "nexbeat-desktop-macos",
+  "version": "4.8.0",
+  "description": "NexBeat - Lightweight Obsidian Emerald Music Player for macOS",
+  "author": "PandaSL2",
+  "license": "MIT",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --mac dmg zip --arm64 --x64",
+    "build:arm64": "electron-builder --mac dmg --arm64",
+    "build:x64": "electron-builder --mac dmg --x64"
+  },
+  "devDependencies": {
+    "electron": "^35.1.5",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.theek.nexbeat.desktop.mac",
+    "productName": "NexBeat",
+    "copyright": "Copyright © 2026 PandaSL2",
+    "asar": true,
+    "compression": "maximum",
+    "directories": {
+      "output": "Mac Version Release",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "engine.js",
+      "renderer/**/*",
+      "build/icon.png",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.music",
+      "icon": "build/icon.png",
+      "darkModeSupport": true,
+      "hardenedRuntime": false,
+      "target": [
+        {
+          "target": "dmg",
+          "arch": ["arm64", "x64"]
+        },
+        {
+          "target": "zip",
+          "arch": ["arm64", "x64"]
+        }
+      ],
+      "artifactName": "NexBeat-${version}-${arch}.${ext}"
+    },
+    "dmg": {
+      "title": "NexBeat ${version}",
+      "contents": [
+        { "x": 140, "y": 170 },
+        { "x": 400, "y": 170, "type": "link", "path": "/Applications" }
+      ]
+    }
+  }
+}
